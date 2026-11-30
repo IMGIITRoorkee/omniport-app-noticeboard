@@ -11,6 +11,3 @@ from noticeboard.models.permission import (
 from noticeboard.models.banner import (
     Banner,
 )
-from noticeboard.models.access import (
-    NoticeAccess,
-)

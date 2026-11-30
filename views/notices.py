@@ -5,7 +5,7 @@ from django.db.models import Case, When
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
 
 from noticeboard.utils.notices import (
     exclude_read_notices, get_drafted_notices, has_super_upload_right
@@ -18,6 +18,7 @@ from noticeboard.models import *
 from categories.models import Category
 from noticeboard.permissions import IsUploader, isPublicInternet
 from noticeboard.pagination import NoticesPageNumberPagination
+from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
 from noticeboard.utils.filters import postgres_search
 from noticeboard.utils.search import (
     ElasticsearchUnavailable, get_ranked_notice_ids
@@ -35,8 +36,9 @@ class NoticeViewSet(viewsets.ModelViewSet):
     2. 'keyword': Search keyword
     """
 
-    permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
+    permission_classes = [IsAuthenticated, IsUploader, isPublicInternet]
     pagination_class = NoticesPageNumberPagination
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'post', 'put', 'delete']
 
     def get_queryset(self):
@@ -262,7 +264,8 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
     """
 
     lookup_field = 'notice_id'
-    permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
+    permission_classes = [IsAuthenticated, IsUploader, isPublicInternet]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'delete']
 
     def get_queryset(self):

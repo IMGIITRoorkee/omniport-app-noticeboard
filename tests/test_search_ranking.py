@@ -876,8 +876,8 @@ class TestDraftExclusion(unittest.TestCase):
     Defect 5: unpublished drafts reachable through the filter endpoints
 
     `filter_search` backs `/api/noticeboard/filter/` and
-    `/api/noticeboard/date_filter_view/`. Both are `IsAuthenticatedOrReadOnly`,
-    so an anonymous GET reaches them, and neither viewset excludes drafts when
+    `/api/noticeboard/date_filter_view/`. Any signed-in user can call both,
+    and neither viewset excludes drafts when
     it builds the queryset it hands over: `FilterViewSet` passes
     `Notice.objects.filter(banner=...)` and `DateFilterViewSet` passes a date
     range. The exclusion in here is the only one there is.

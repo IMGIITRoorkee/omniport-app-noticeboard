@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from noticeboard.utils.notices import (
     exclude_read_notices, get_drafted_notices, has_super_upload_right
 )
+from noticeboard.utils.access import record_notice_access
 from noticeboard.utils.get_recipients import get_recipients
 from noticeboard.utils.send_email import send_email
 from noticeboard.utils.send_push_notification import send_push_notification
@@ -148,6 +149,12 @@ class NoticeViewSet(viewsets.ModelViewSet):
             return NoticeDetailSerializer
         else:
             return NoticeSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+        notice = self.get_object()
+        serializer = self.get_serializer(notice)
+        record_notice_access(request, notice)
+        return Response(serializer.data)
 
     def create(self, *args, **kwargs):
         serializer = NoticeSerializer(data=self.request.data)
@@ -299,3 +306,9 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
             return ExpiredNoticeListSerializer
         elif self.action == 'retrieve':
             return ExpiredNoticeDetailSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+        notice = self.get_object()
+        serializer = self.get_serializer(notice)
+        record_notice_access(request, notice, is_expired=True)
+        return Response(serializer.data)

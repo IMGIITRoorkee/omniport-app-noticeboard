@@ -17,7 +17,10 @@ from noticeboard.serializers import (
     NoticeListSerializer
 )
 from noticeboard.utils.filters import filter_search
-from noticeboard.utils.notices import get_notice_user
+from noticeboard.utils.notices import (
+    get_notice_user,
+    hide_login_only_notices,
+)
 
 
 class FilterListViewSet(viewsets.ReadOnlyModelViewSet):
@@ -88,7 +91,7 @@ class FilterViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(is_public=True)
 
         queryset = filter_search(data, queryset)
-        return queryset
+        return hide_login_only_notices(queryset, self.request)
 
 
 class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -157,7 +160,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
         # Search
         queryset = filter_search(data, queryset)
-        return queryset
+        return hide_login_only_notices(queryset, self.request)
 
 
 class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):

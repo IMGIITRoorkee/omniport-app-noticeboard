@@ -8,7 +8,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 
 from noticeboard.utils.notices import (
-    exclude_read_notices, get_drafted_notices, has_super_upload_right
+    exclude_read_notices, get_drafted_notices, has_super_upload_right,
+    hide_login_only_notices,
 )
 from noticeboard.utils.get_recipients import get_recipients
 from noticeboard.utils.send_email import send_email
@@ -132,7 +133,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
                 is_public=True
             )
 
-        return queryset
+        return hide_login_only_notices(queryset, self.request)
 
     def get_serializer_class(self):
         """
@@ -284,7 +285,7 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
                 is_public=True
             )
 
-        return queryset
+        return hide_login_only_notices(queryset, self.request)
 
     def get_serializer_class(self):
         """

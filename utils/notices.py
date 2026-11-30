@@ -79,3 +79,30 @@ def get_drafted_notices(request):
         is_draft=True,
         banner_id__in=allowed_banner_ids).order_by('-datetime_modified')
     return queryset
+
+
+# Banners whose notices only signed-in users may read. Placement & Internship
+# Cell notices carry shortlists with students' names and enrolment numbers, and
+# anonymous reads of them were scraped into a public site.
+LOGIN_ONLY_BANNER_SLUGS = (
+    'noticeboard__authorities__pic',
+)
+
+
+def hide_login_only_notices(queryset, request):
+    """
+    Drop the notices of login-only banners when the caller is not signed in.
+    This holds on every IP address ring, the intranet included, since being on
+    the campus network says nothing about who is asking
+    :param queryset: the queryset of notices or expired notices to narrow
+    :param request: the DRF request being served
+    :return: the narrowed queryset
+    """
+
+    user = getattr(request, 'user', None)
+    if user is not None and user.is_authenticated:
+        return queryset
+
+    return queryset.exclude(
+        banner__category_node__slug__in=LOGIN_ONLY_BANNER_SLUGS,
+    )

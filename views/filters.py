@@ -17,6 +17,7 @@ from noticeboard.serializers import (
     NoticeListSerializer
 )
 from noticeboard.utils.filters import filter_search
+from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
 from noticeboard.utils.notices import (
     get_notice_user,
     hide_login_only_notices,
@@ -49,6 +50,7 @@ class FilterViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = NoticeListSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, ]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     @staticmethod
     def get_banner_object_from_id(pk):
@@ -108,6 +110,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = NoticeListSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, ]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     @staticmethod
     def get_banner_object(pk):
@@ -175,6 +178,7 @@ class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = NoticeListSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, ]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     def get_queryset(self):
         data = self.request.query_params
@@ -214,6 +218,7 @@ class StarFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = NoticeListSerializer
     permission_classes = [IsAuthenticated, ]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     def get_queryset(self):
         person = self.request.person

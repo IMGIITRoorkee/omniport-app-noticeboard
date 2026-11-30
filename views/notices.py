@@ -19,6 +19,7 @@ from noticeboard.models import *
 from categories.models import Category
 from noticeboard.permissions import IsUploader, isPublicInternet
 from noticeboard.pagination import NoticesPageNumberPagination
+from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
 from noticeboard.utils.filters import postgres_search
 from noticeboard.utils.search import (
     ElasticsearchUnavailable, get_ranked_notice_ids
@@ -38,6 +39,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
 
     permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
     pagination_class = NoticesPageNumberPagination
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'post', 'put', 'delete']
 
     def get_queryset(self):
@@ -264,6 +266,7 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
 
     lookup_field = 'notice_id'
     permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
+    throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'delete']
 
     def get_queryset(self):

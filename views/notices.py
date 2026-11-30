@@ -5,11 +5,10 @@ from django.db.models import Case, When
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
 
 from noticeboard.utils.notices import (
-    exclude_read_notices, get_drafted_notices, has_super_upload_right,
-    hide_login_only_notices,
+    exclude_read_notices, get_drafted_notices, has_super_upload_right
 )
 from noticeboard.utils.get_recipients import get_recipients
 from noticeboard.utils.send_email import send_email
@@ -37,7 +36,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
     2. 'keyword': Search keyword
     """
 
-    permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
+    permission_classes = [IsAuthenticated, IsUploader, isPublicInternet]
     pagination_class = NoticesPageNumberPagination
     throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'post', 'put', 'delete']
@@ -135,7 +134,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
                 is_public=True
             )
 
-        return hide_login_only_notices(queryset, self.request)
+        return queryset
 
     def get_serializer_class(self):
         """
@@ -265,7 +264,7 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
     """
 
     lookup_field = 'notice_id'
-    permission_classes = [IsAuthenticatedOrReadOnly, IsUploader, isPublicInternet]
+    permission_classes = [IsAuthenticated, IsUploader, isPublicInternet]
     throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
     http_method_names = ['get', 'delete']
 
@@ -288,7 +287,7 @@ class ExpiredNoticeViewSet(viewsets.ModelViewSet):
                 is_public=True
             )
 
-        return hide_login_only_notices(queryset, self.request)
+        return queryset
 
     def get_serializer_class(self):
         """

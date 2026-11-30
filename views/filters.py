@@ -2,10 +2,7 @@ import datetime
 
 from django.http import Http404
 from rest_framework import viewsets
-from rest_framework.permissions import (
-    IsAuthenticated,
-    IsAuthenticatedOrReadOnly
-)
+from rest_framework.permissions import IsAuthenticated
 
 from categories.models import Category
 from noticeboard.models import (
@@ -18,10 +15,7 @@ from noticeboard.serializers import (
 )
 from noticeboard.utils.filters import filter_search
 from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
-from noticeboard.utils.notices import (
-    get_notice_user,
-    hide_login_only_notices,
-)
+from noticeboard.utils.notices import get_notice_user
 
 
 class FilterListViewSet(viewsets.ReadOnlyModelViewSet):
@@ -36,7 +30,7 @@ class FilterListViewSet(viewsets.ReadOnlyModelViewSet):
     except Exception:
         queryset = Category.objects.none()
     pagination_class = None
-    permission_classes = [IsAuthenticatedOrReadOnly, ]
+    permission_classes = [IsAuthenticated, ]
 
 
 class FilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -49,7 +43,7 @@ class FilterViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = NoticeListSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly, ]
+    permission_classes = [IsAuthenticated, ]
     throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     @staticmethod
@@ -93,7 +87,7 @@ class FilterViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(is_public=True)
 
         queryset = filter_search(data, queryset)
-        return hide_login_only_notices(queryset, self.request)
+        return queryset
 
 
 class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -109,7 +103,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = NoticeListSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly, ]
+    permission_classes = [IsAuthenticated, ]
     throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     @staticmethod
@@ -163,7 +157,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
         # Search
         queryset = filter_search(data, queryset)
-        return hide_login_only_notices(queryset, self.request)
+        return queryset
 
 
 class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -177,7 +171,7 @@ class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = NoticeListSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly, ]
+    permission_classes = [IsAuthenticated, ]
     throttle_classes = NOTICEBOARD_THROTTLE_CLASSES
 
     def get_queryset(self):

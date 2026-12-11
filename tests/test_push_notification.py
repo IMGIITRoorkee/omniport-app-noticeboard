@@ -116,3 +116,52 @@ class SendPushNotificationTestCase(unittest.TestCase):
 
         self.subscription.fetch_people.assert_not_called()
         self.assertEqual(self.sent()['persons'], [3])
+
+
+class FailedPushTestCase(unittest.TestCase):
+    """
+    The notice is already saved when the push runs, so a failure must be
+    logged and swallowed rather than turn the upload into a 500 that the
+    uploader answers by posting the notice again
+    """
+
+    def setUp(self):
+        self.push_notification = mock.Mock()
+        self.subscription = mock.Mock()
+        self.subscription.fetch_people.return_value = ['7']
+        for name, stand_in in (
+            ('push_notification', self.push_notification),
+            ('Subscription', self.subscription),
+        ):
+            patch = mock.patch.object(push, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def send(self, category=CATEGORY):
+        with self.assertLogs('noticeboard', level='ERROR') as logs:
+            sent = push.send_push_notification(
+                template='Hostel allotment list',
+                category=category,
+                notice_id=4211,
+            )
+        self.assertFalse(sent)
+        self.assertIn('notice #4211', logs.output[0])
+
+    def test_a_failing_notifications_service_is_logged(self):
+        # Also what deploying before the service accepts data= looks like
+        self.push_notification.side_effect = TypeError('data')
+        self.send()
+
+    def test_a_failing_subscriber_lookup_is_logged(self):
+        self.subscription.fetch_people.side_effect = ValueError('no category')
+        self.send()
+        self.push_notification.assert_not_called()
+
+    def test_a_banner_without_a_category_is_logged(self):
+        self.send(category=None)
+        self.push_notification.assert_not_called()
+
+    def test_a_successful_push_reports_success(self):
+        self.assertTrue(push.send_push_notification(
+            template='Hostel allotment list', category=CATEGORY, notice_id=4211,
+        ))

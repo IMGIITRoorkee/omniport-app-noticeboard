@@ -26,4 +26,4 @@ jobs:
       run: python -m unittest discover --start-directory tests --verbose
 
     - name: Byte-compile the package
-      run: python -m compileall -q utils views serializers
+      run: python -m compileall -q tasks.py utils views serializers

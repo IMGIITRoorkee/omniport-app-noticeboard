@@ -12,9 +12,8 @@ from noticeboard.utils.notices import (
 )
 from noticeboard.utils.get_recipients import get_recipients
 from noticeboard.utils.send_email import send_email
-from noticeboard.utils.send_push_notification import (
-    is_first_publication, send_push_notification
-)
+from noticeboard.utils.send_push_notification import is_first_publication
+from noticeboard.tasks import queue_notice_push
 from noticeboard.serializers.notices import *
 from noticeboard.models import *
 from categories.models import Category
@@ -179,12 +178,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
                 notice_id=notice.id,
             )
             if is_first_publication(was_draft=True, is_draft=notice.is_draft):
-                send_push_notification(
-                    template=notice.title,
-                    category=category,
-                    notice_id=notice.id,
-                    persons=persons,
-                )
+                queue_notice_push(notice_id=notice.id, persons=persons)
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         logger.warning(f'Request to upload notice denied for '
@@ -226,12 +220,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
                 notice_id=notice.id,
             )
             if is_first_publication(was_draft=was_draft, is_draft=notice.is_draft):
-                send_push_notification(
-                    template=notice.title,
-                    category=category,
-                    notice_id=notice.id,
-                    persons=persons,
-                )
+                queue_notice_push(notice_id=notice.id, persons=persons)
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         logger.warning(f'Request to update notice #{notice.id} denied for '

@@ -161,8 +161,6 @@ class NoticeViewSet(viewsets.ModelViewSet):
             super_upload_right = has_super_upload_right(person, notice.banner_id)
             is_send_notification = self.request.data.get('is_send_notification')
             send_notification_to_role = self.request.data.get('send_notification_to_role')
-            persons = list()
-            ignore_subscriptions = False
             mail_subject_text = f'{notice.banner.name}: {notice.title}'
             if super_upload_right and is_send_notification and send_notification_to_role:
                 persons = get_recipients(role=send_notification_to_role)
@@ -210,8 +208,6 @@ class NoticeViewSet(viewsets.ModelViewSet):
             super_upload_right = has_super_upload_right(person, notice.banner_id)
             is_send_notification = self.request.data.get('is_send_notification')
             send_notification_to_role = self.request.data.get('send_notification_to_role')
-            persons = list()
-            ignore_subscriptions = False
             mail_subject_text = f'[Updated] {notice.banner.name}: {notice.title}'
             if super_upload_right and is_send_notification and send_notification_to_role:
                 persons = get_recipients(role=send_notification_to_role)

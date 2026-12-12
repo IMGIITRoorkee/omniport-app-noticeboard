@@ -1,13 +1,26 @@
 from django.db import migrations
 
-from noticeboard.utils.push_topics import ROOT_SLUG, send_directly
+ROOT_SLUG = 'noticeboard'
 
 
 def mark_existing_categories(apps, schema_editor):
+    """
+    Keep every existing noticeboard category out of FCM topics. A frozen copy
+    of `utils/push_topics.py`, which may change after this migration has run.
+    """
+
     Category = apps.get_model('categories', 'Category')
     for category in Category.objects.filter(slug__startswith=ROOT_SLUG):
-        if send_directly(category):
-            category.save(update_fields=['meta'])
+        slug = category.slug
+        if slug != ROOT_SLUG and not slug.startswith(f'{ROOT_SLUG}__'):
+            continue
+
+        meta = category.meta or {}
+        if meta.get('fcmTopic') is False:
+            continue
+
+        category.meta = {**meta, 'fcmTopic': False}
+        category.save(update_fields=['meta'])
 
 
 class Migration(migrations.Migration):

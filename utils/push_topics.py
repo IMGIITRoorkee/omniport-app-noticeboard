@@ -6,7 +6,7 @@ def send_directly(category):
     """
     Mark a noticeboard category so that subscribing to it never joins an FCM
     topic, since notices are pushed to each subscriber's phones instead
-    :param category: Category object, or a historical one in a migration
+    :param category: Category object
     :return: whether the category was changed
     """
 

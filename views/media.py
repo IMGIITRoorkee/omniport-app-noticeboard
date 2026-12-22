@@ -15,6 +15,9 @@ from rest_framework.permissions import IsAuthenticated
 
 from noticeboard.apps import Config
 
+# Sharp on phones at about half the size of 256
+PDF_IMAGE_DPI = 150
+
 
 class CopyMedia(APIView):
     """
@@ -62,7 +65,7 @@ class CopyMedia(APIView):
                 with tempfile.TemporaryDirectory() as temp_dir:
                     images = convert_from_path(
                         pdf_path=destination,
-                        dpi=256,
+                        dpi=PDF_IMAGE_DPI,
                         fmt='jpeg',
                         output_folder=temp_dir
                     )

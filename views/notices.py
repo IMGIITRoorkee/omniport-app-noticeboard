@@ -1,14 +1,14 @@
 import logging
 
 from django.contrib.postgres.search import SearchVector
-from django.db.models import Case, When
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from noticeboard.utils.notices import (
-    exclude_read_notices, get_drafted_notices, has_super_upload_right
+    exclude_read_notices, for_listing, get_drafted_notices,
+    has_super_upload_right,
 )
 from noticeboard.utils.get_recipients import get_recipients
 from noticeboard.utils.send_email import send_email
@@ -19,7 +19,7 @@ from categories.models import Category
 from noticeboard.permissions import IsUploader, isPublicInternet
 from noticeboard.pagination import NoticesPageNumberPagination
 from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
-from noticeboard.utils.filters import postgres_search
+from noticeboard.utils.filters import order_by_ids, postgres_search
 from noticeboard.utils.search import (
     ElasticsearchUnavailable, get_ranked_notice_ids
 )
@@ -94,10 +94,7 @@ class NoticeViewSet(viewsets.ModelViewSet):
                     queryset = Notice.objects.filter(id__in=notice_id_list)
 
                     if notice_id_list and sort_by_relevance:
-                        queryset = queryset.order_by(Case(*[
-                            When(id=pk, then=pos)
-                            for pos, pk in enumerate(notice_id_list)
-                        ]))
+                        queryset = order_by_ids(queryset, notice_id_list)
                     else:
                         queryset = queryset.order_by('-datetime_modified')
 
@@ -133,6 +130,9 @@ class NoticeViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(
                 is_public=True
             )
+
+        if self.action == 'list':
+            queryset = for_listing(queryset)
 
         return queryset
 

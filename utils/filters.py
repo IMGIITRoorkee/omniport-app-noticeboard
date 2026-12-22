@@ -1,9 +1,10 @@
 import logging
 
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import (
     SearchQuery, SearchRank, SearchVector
 )
-from django.db.models import Case, When
+from django.db.models import F, Func, IntegerField, Value
 
 from noticeboard.utils.search import (
     ElasticsearchUnavailable,
@@ -12,6 +13,23 @@ from noticeboard.utils.search import (
 )
 
 logger = logging.getLogger('noticeboard')
+
+
+def order_by_ids(queryset, ids):
+    """
+    Order a queryset by the position of each id in the given list
+    :param queryset: the queryset to order
+    :param ids: the ids, in the order wanted
+    :return: the ordered queryset
+    """
+
+    # One array parameter; a Case with a When per id is slow for broad searches
+    return queryset.order_by(Func(
+        Value(ids, output_field=ArrayField(IntegerField())),
+        F('id'),
+        function='array_position',
+        output_field=IntegerField(),
+    ))
 
 
 def postgres_search(queryset, keyword, sort_mode):
@@ -85,8 +103,5 @@ def filter_search(data, queryset):
     queryset = queryset.filter(id__in=notice_id_list)
 
     if sort_mode == 'relevance':
-        return queryset.order_by(Case(*[
-            When(id=pk, then=pos)
-            for pos, pk in enumerate(notice_id_list)
-        ]))
+        return order_by_ids(queryset, notice_id_list)
     return queryset.order_by('-datetime_modified')

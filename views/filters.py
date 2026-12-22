@@ -15,7 +15,7 @@ from noticeboard.serializers import (
 )
 from noticeboard.utils.filters import filter_search
 from noticeboard.throttling import NOTICEBOARD_THROTTLE_CLASSES
-from noticeboard.utils.notices import get_notice_user
+from noticeboard.utils.notices import for_listing, get_notice_user
 
 
 class FilterListViewSet(viewsets.ReadOnlyModelViewSet):
@@ -87,7 +87,7 @@ class FilterViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(is_public=True)
 
         queryset = filter_search(data, queryset)
-        return queryset
+        return for_listing(queryset)
 
 
 class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -157,7 +157,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
         # Search
         queryset = filter_search(data, queryset)
-        return queryset
+        return for_listing(queryset)
 
 
 class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -202,7 +202,7 @@ class InstituteNoticesDateFilterViewSet(viewsets.ReadOnlyModelViewSet):
                 is_public=True
             )
         
-        return queryset
+        return for_listing(queryset)
 
 
 class StarFilterViewSet(viewsets.ReadOnlyModelViewSet):
@@ -227,4 +227,4 @@ class StarFilterViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(
                 is_public=True
             )
-        return queryset.order_by('-datetime_modified')
+        return for_listing(queryset.order_by('-datetime_modified'))

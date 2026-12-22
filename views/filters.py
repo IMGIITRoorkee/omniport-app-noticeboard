@@ -100,6 +100,7 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
     2. 'end': End date
     3. 'banner': Filter corresponding to a banner id
     4. 'keyword': Search keyword
+    5. 'important': Only important notices
     """
 
     serializer_class = NoticeListSerializer
@@ -154,6 +155,10 @@ class DateFilterViewSet(viewsets.ReadOnlyModelViewSet):
 
             banners = Banner.objects.filter(category_node__in=category_nodes)
             queryset = queryset.filter(banner__in=banners)
+
+        # Same check as the 'important' param of the main notice list
+        if data.get('important', None):
+            queryset = queryset.filter(is_important=True)
 
         # Search
         queryset = filter_search(data, queryset)

@@ -1,6 +1,10 @@
+import re
+
 from emails.actions import email_push
 
 from noticeboard.apps import Config
+
+SITE_URL = 'https://channeli.in/'
 
 def send_email(
     subject_text,
@@ -28,12 +32,14 @@ def send_email(
     app_verbose_name = Config.verbose_name
     app_slug = Config.name
 
-    full_path = f'https://internet.channeli.in/{app_slug}'
+    full_path = f'{SITE_URL}{app_slug}'
     if notice_id:
         full_path = f'{full_path}/notice/{notice_id}'
-    relative_url_resolver = (
-        '<base href="https://internet.channeli.in/" target="_blank">'
+    # Gmail removes <base>, so links and images need the full address
+    body_text = re.sub(
+        r'(\b(?:src|href)=["\']?)/(?!/)', rf'\g<1>{SITE_URL}', body_text,
     )
+    relative_url_resolver = f'<base href="{SITE_URL}" target="_blank">'
     body_text = f'{relative_url_resolver}{body_text}'
     email_push(
         subject_text=subject_text,

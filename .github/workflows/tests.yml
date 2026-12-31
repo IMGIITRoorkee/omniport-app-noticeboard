@@ -5,10 +5,18 @@ on:
     branches: [master, elasticsearch]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   python:
-    name: Search ranking tests
+    name: Unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@v4
 
@@ -18,12 +26,15 @@ jobs:
 
     # The ranking tests build real query DSL rather than asserting against a
     # stub, so the library is installed. It is pure Python and needs no
-    # cluster. Pinned to the version the deployment runs.
+    # cluster. The version comes from the lock file of the deployment.
     - name: Install the query builder
-      run: pip install elasticsearch-dsl==8.15.4
+      run: |
+        curl -fsSL -o /tmp/poetry.lock https://raw.githubusercontent.com/IMGIITRoorkee/omniport-backend/master/poetry.lock
+        version=$(sed -n '/^name = "elasticsearch-dsl"$/{n;s/^version = "\(.*\)"$/\1/p;}' /tmp/poetry.lock)
+        pip install "elasticsearch-dsl==${version:?not found in poetry.lock}"
 
     - name: Run the test suite
       run: python -m unittest discover --start-directory tests --verbose
 
     - name: Byte-compile the package
-      run: python -m compileall -q tasks.py utils views serializers
+      run: python -m compileall -q .

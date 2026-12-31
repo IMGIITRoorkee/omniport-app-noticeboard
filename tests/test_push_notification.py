@@ -120,9 +120,8 @@ class SendPushNotificationTestCase(unittest.TestCase):
 
 class FailedPushTestCase(unittest.TestCase):
     """
-    The notice is already saved when the push runs, so a failure must be
-    logged and swallowed rather than turn the upload into a 500 that the
-    uploader answers by posting the notice again
+    Nobody is waiting for the push by the time it runs, so a failure must be
+    logged with the notice it belongs to
     """
 
     def setUp(self):

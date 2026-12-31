@@ -30,8 +30,8 @@ def send_push_notification(template, category, notice_id, persons=None):
     :return: whether the push was handed to the notifications service
     """
 
-    # The notice is saved and its emails are sent by now, so a failed push
-    # must not turn the upload into an error that the uploader retries
+    # A failed push is only logged: it runs after the upload was answered, and
+    # sending it again could reach some people twice
     try:
         if persons is None:
             # Redis returns ids as strings, which match nothing downstream

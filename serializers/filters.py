@@ -26,10 +26,18 @@ class MainCategorySerializer(CategorySerializer):
         Overwrite the to_representation of CategorySerializer
         """
 
-        representation = super().to_representation(instance)
-        representation['banner'] = [
-            BannerSerializer(child.noticeboard_banner).data
-            for child
-            in instance.get_children()
-        ]
-        return representation
+        category = super().to_representation(instance)
+        banners = Banner.objects.filter(
+            category_node__parent=instance,
+        ).select_related('category_node').order_by('category_node__lft')
+
+        # Every banner here has this category as its parent
+        return {**category, 'banner': [
+            {
+                **BannerSerializer(
+                    banner, fields=['id', 'name', 'category_node'],
+                ).data,
+                'parent_category': category,
+            }
+            for banner in banners
+        ]}

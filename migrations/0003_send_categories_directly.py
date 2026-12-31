@@ -5,8 +5,7 @@ ROOT_SLUG = 'noticeboard'
 
 def mark_existing_categories(apps, schema_editor):
     """
-    Keep every existing noticeboard category out of FCM topics. A frozen copy
-    of `utils/push_topics.py`, which may change after this migration has run.
+    Keep every existing noticeboard category out of FCM topics
     """
 
     Category = apps.get_model('categories', 'Category')

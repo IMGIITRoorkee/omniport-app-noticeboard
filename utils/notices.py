@@ -17,6 +17,20 @@ def get_notice_user(person):
     return notice_user
 
 
+def for_listing(queryset):
+    """
+    Load only what the list serializer shows, in a fixed number of queries
+    :param queryset: the queryset of notices to list
+    :return: the same notices, fetched more cheaply
+    """
+
+    # Prefetched, not joined: joining the person table scans all of it
+    return queryset.defer('content').prefetch_related(
+        'uploader',
+        'banner__category_node__parent',
+    )
+
+
 def exclude_read_notices(queryset, person):
     """
     Drop the notices that the given person has read, leaving the queryset

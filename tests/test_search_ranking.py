@@ -59,7 +59,7 @@ def _load_filters_module():
 
     class _Expression:
         """
-        Enough of a SearchVector, SearchRank, Case or When to be built
+        Enough of a SearchVector, SearchRank or Func to be built
 
         The query these compose is PostgreSQL's problem, not this module's;
         all `filter_search` does is pass them along.
@@ -77,13 +77,17 @@ def _load_filters_module():
         setattr(postgres_module, name, _Expression)
 
     models_module = types.ModuleType('django.db.models')
-    models_module.Case = _Expression
-    models_module.When = _Expression
+    for name in ('F', 'Func', 'IntegerField', 'Value'):
+        setattr(models_module, name, _Expression)
+
+    fields_module = types.ModuleType('django.contrib.postgres.fields')
+    fields_module.ArrayField = _Expression
 
     stubs = {
         'django': types.ModuleType('django'),
         'django.contrib': types.ModuleType('django.contrib'),
         'django.contrib.postgres': types.ModuleType('django.contrib.postgres'),
+        'django.contrib.postgres.fields': fields_module,
         'django.contrib.postgres.search': postgres_module,
         'django.db': types.ModuleType('django.db'),
         'django.db.models': models_module,

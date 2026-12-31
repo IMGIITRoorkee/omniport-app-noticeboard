@@ -68,6 +68,33 @@ class NoticeListSerializer(NoticeDetailSerializer):
         model = Notice
         exclude = ['content']
 
+    def _marked_ids(self, relation):
+        """
+        Ids of the notices being serialized that the person has marked
+        :param relation: 'read_notices' or 'starred_notices'
+        :return: a set of notice ids, looked up once per page
+        """
+
+        if not hasattr(self, '_marked'):
+            self._marked = {}
+
+        if relation not in self._marked:
+            notice_user = get_notice_user(self.context['request'].person)
+            page = self.parent.instance if self.parent else [self.instance]
+            self._marked[relation] = set() if notice_user is None else set(
+                getattr(notice_user, relation).filter(
+                    id__in=[notice.id for notice in page],
+                ).values_list('id', flat=True)
+            )
+
+        return self._marked[relation]
+
+    def is_read(self, obj):
+        return obj.id in self._marked_ids('read_notices')
+
+    def is_starred(self, obj):
+        return obj.id in self._marked_ids('starred_notices')
+
 
 class ExpiredNoticeDetailSerializer(ModelSerializer):
     """

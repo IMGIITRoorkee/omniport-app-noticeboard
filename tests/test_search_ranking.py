@@ -20,6 +20,7 @@ import pathlib
 import sys
 import types
 import unittest
+import unittest.mock
 
 APP = pathlib.Path(__file__).resolve().parent.parent
 
@@ -41,6 +42,26 @@ def _load_search_module():
 
 
 search = _load_search_module()
+
+
+def _load_with_stubs(name, path, stubs):
+    """
+    Load one file of the app with stand-ins for the modules it imports
+    """
+
+    saved = {module: sys.modules.get(module) for module in stubs}
+    sys.modules.update(stubs)
+    try:
+        spec = importlib.util.spec_from_file_location(name, APP / path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        for module_name, original in saved.items():
+            if original is None:
+                del sys.modules[module_name]
+            else:
+                sys.modules[module_name] = original
+    return module
 
 
 def _load_filters_module():
@@ -96,23 +117,7 @@ def _load_filters_module():
         'noticeboard.utils.search': search,
     }
 
-    saved = {name: sys.modules.get(name) for name in stubs}
-    sys.modules.update(stubs)
-    try:
-        path = APP / 'utils/filters.py'
-        spec = importlib.util.spec_from_file_location(
-            'noticeboard_filters',
-            path,
-        )
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    finally:
-        for name, original in saved.items():
-            if original is None:
-                del sys.modules[name]
-            else:
-                sys.modules[name] = original
-    return module
+    return _load_with_stubs('noticeboard_filters', 'utils/filters.py', stubs)
 
 
 filters = _load_filters_module()
@@ -157,6 +162,47 @@ class FakeQuerySet:
     @property
     def method_names(self):
         return [name for name, _, _ in self.calls]
+
+
+def _load_filter_views(bookmarks):
+    """
+    Load views/filters.py for a caller with the given bookmarks
+    """
+
+    def module(name, **attributes):
+        stub = types.ModuleType(name)
+        vars(stub).update(attributes)
+        return stub
+
+    notice_user = types.SimpleNamespace(starred_notices=bookmarks)
+    stubs = [
+        module('django'),
+        module('django.http', Http404=Exception),
+        module('rest_framework', viewsets=types.SimpleNamespace(
+            ReadOnlyModelViewSet=object,
+        )),
+        module('rest_framework.permissions', IsAuthenticated=object),
+        module('categories'),
+        module('categories.models', Category=unittest.mock.MagicMock()),
+        module('noticeboard'),
+        module('noticeboard.models', Banner=object, Notice=object),
+        module(
+            'noticeboard.serializers',
+            MainCategorySerializer=object,
+            NoticeListSerializer=object,
+        ),
+        module('noticeboard.throttling', NOTICEBOARD_THROTTLE_CLASSES=[]),
+        module('noticeboard.utils'),
+        module(
+            'noticeboard.utils.notices',
+            for_listing=lambda queryset: queryset,
+            get_notice_user=lambda person: notice_user,
+        ),
+    ]
+    return _load_with_stubs('noticeboard_filter_views', 'views/filters.py', {
+        **{stub.__name__: stub for stub in stubs},
+        'noticeboard.utils.filters': filters,
+    })
 
 
 class FakeElasticsearch:
@@ -971,6 +1017,45 @@ class TestDraftExclusion(unittest.TestCase):
             [('-datetime_modified',)],
             'excluding drafts must not disturb the order the page expects',
         )
+
+
+class TestBookmarkSearch(unittest.TestCase):
+    """
+    Defect 6: searching inside bookmarks returned every bookmark
+
+    `StarFilterViewSet` never read the keyword, so the Bookmarked chip in the
+    app listed all the bookmarks whatever had been typed.
+    """
+
+    def setUp(self):
+        self.original = filters.get_ranked_notice_ids
+        self.bookmarks = FakeQuerySet()
+        self.view = _load_filter_views(self.bookmarks).StarFilterViewSet()
+
+    def tearDown(self):
+        filters.get_ranked_notice_ids = self.original
+
+    def _list(self, **query_params):
+        filters.get_ranked_notice_ids = lambda *args, **kwargs: [4, 9]
+        self.view.request = types.SimpleNamespace(
+            person=object(),
+            ip_address_rings=['intranet'],
+            query_params=query_params,
+        )
+        return self.view.get_queryset()
+
+    def test_a_keyword_narrows_the_bookmarks(self):
+        queryset = self._list(starred='true', keyword='hostel')
+
+        self.assertIn(('filter', (), {'id__in': [4, 9]}), queryset.calls)
+
+    def test_no_keyword_lists_every_bookmark_newest_first(self):
+        queryset = self._list(starred='true')
+
+        self.assertEqual(queryset.calls, [
+            ('filter', (), {'is_draft': False}),
+            ('order_by', ('-datetime_modified',), {}),
+        ])
 
 
 if __name__ == '__main__':

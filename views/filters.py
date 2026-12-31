@@ -232,4 +232,6 @@ class StarFilterViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(
                 is_public=True
             )
-        return for_listing(queryset.order_by('-datetime_modified'))
+
+        queryset = filter_search(self.request.query_params, queryset)
+        return for_listing(queryset)
